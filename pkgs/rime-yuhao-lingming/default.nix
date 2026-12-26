@@ -1,23 +1,26 @@
+let
+  releases = import ../rime-yuhao/releases.nix;
+in
 {
   lib,
   stdenvNoCC,
   fetchurl,
-  nix-update-script,
   unzip,
   customConfig ? { },
+  version ? releases.default,
+  hash ? null,
+  order ? null,
+  schemas ? null,
 }:
-(import ../rime-yuhao/mk-scheme.nix {
-  inherit lib stdenvNoCC fetchurl nix-update-script unzip;
-}) {
-  schemeName = "lingming";
-  order = 1;
-  version = "3.13.0";
-  hash = "sha256-PMQB1Di/fPaaQbCem3TyzqQ/gX46vTgGT93u12Eod4M=";
-  description = "Yuhao Lingming Chinese input method schema for Rime";
-  inherit customConfig;
-  customConfigFile = ./custom-config.nix;
+let
+  release = releases.releases.${version} or (
+    throw "rime-yuhao-lingming: 未知宇浩版本 `${version}`"
+  );
+  schemeRelease = release.schemes.lingming or (
+    throw "rime-yuhao-lingming: 宇浩版本 `${version}` 不提供 lingming 方案"
+  );
 
-  schemas = [
+  defaultSchemas = [
     {
       schema = "yuling";
       label = "灵明";
@@ -39,4 +42,19 @@
       label = "灵明·五行";
     }
   ];
+
+  resolvedHash = if hash != null then hash else schemeRelease.hash;
+  resolvedOrder = if order != null then order else schemeRelease.order or 1;
+  resolvedSchemas = if schemas != null then schemas else schemeRelease.schemas or defaultSchemas;
+in
+(import ../rime-yuhao/mk-scheme.nix {
+  inherit lib stdenvNoCC fetchurl unzip;
+}) {
+  schemeName = "lingming";
+  description = "Yuhao Lingming Chinese input method schema for Rime";
+  inherit version customConfig;
+  hash = resolvedHash;
+  order = resolvedOrder;
+  schemas = resolvedSchemas;
+  customConfigFile = ./custom-config.nix;
 }

@@ -1,7 +1,7 @@
 # 宇浩输入法各 Rime 方案包的公共构建逻辑。
 # 每个方案目录只提供自己的版本、hash、schema 列表等元数据，
 # 这里统一下载、安装和校验 customConfig。
-{ lib, stdenvNoCC, fetchurl, nix-update-script, unzip }:
+{ lib, stdenvNoCC, fetchurl, unzip }:
 {
   schemeName,
   order,
@@ -91,7 +91,6 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       name = schemeName;
       inherit order schemas;
     };
-    updateScript = nix-update-script { };
   } // lib.optionalAttrs (customConfigFile != null) {
     # 该包的完整 customConfig Nix 模板。
     inherit customConfigFile;

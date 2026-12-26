@@ -5,8 +5,9 @@
 
 ## Rime 输入法包
 
-五个包均基于上游 [forfudan/yuhao-ime-release](https://github.com/forfudan/yuhao-ime-release)
-`v3.13.0` 的 release zip，共用 `pkgs/rime-yuhao/mk-scheme.nix`。
+五个默认包当前基于上游 [forfudan/yuhao-ime-release](https://github.com/forfudan/yuhao-ime-release)
+`v3.13.0` 的 release zip（默认版本由 `pkgs/rime-yuhao/releases.nix` 的 `default` 决定），
+共用 `pkgs/rime-yuhao/mk-scheme.nix`。
 
 | 包名 | 方案 | 包含的 schema | 上游 release asset |
 | --- | --- | --- | --- |
@@ -15,6 +16,44 @@
 | `rime-yuhao-qingyun` | 卿云（yujoy） | `yujoy`、`yujoy_sc`、`yujoy_tw`、`yujoy_fluency`、`yujoy_full` | `qingyun_v3.13.0.zip` |
 | `rime-yuhao-riyue` | 日月（yuming） | `yuming`、`yuming_tw`、`yuming_essence` | `riyue_v3.13.0.zip` |
 | `rime-yuhao-lingming` | 灵明（yuling） | `yuling`、`yuling_fluency`、`yuling_essence`、`yuling_pop`、`yuling_extreme` | `lingming_v3.13.0.zip` |
+
+### 版本选择
+
+`pkgs/rime-yuhao/releases.nix` 是完整的宇浩版本注册表：
+
+- `default`：所有方案无版本号默认包使用的版本，目前是 `3.13.0`；
+- `releases`：登记所有可固定版本，包含默认版本和历史/测试版本；
+- 每个版本的 `suffix` 决定带版本号包名的后缀。
+
+默认包 `rime-yuhao-<方案>` 对应 `default` 版本；如果只需要指定历史版本或测试版本，
+flake 也提供带版本号的包名：
+
+| 宇浩版本 | 包名后缀 | 说明 |
+| --- | --- | --- |
+| `3.13.0` | `_3_13_0` | 当前默认版本 |
+| `3.14.0-beta.20261225.175422` | `_3_14_beta_20261225` | 上游预发布版 |
+
+例如：
+
+```sh
+nix build .#rime-yuhao-guanghua            # 默认版本 3.13.0
+nix build .#rime-yuhao-guanghua_3_13_0
+nix build .#rime-yuhao-guanghua_3_14_beta_20261225
+```
+
+`releases.nix` 按 `{ version -> schemes -> { hash, ... } }` 维护，默认版本也必须
+登记在 `releases` 中。`pkgs/rime-yuhao-<方案>/default.nix` 保留方案描述、
+`schemas` / `order` 默认值和 `customConfigFile`，并按 `version` 从版本表解析
+hash 和可选元数据覆盖。
+
+如果某个版本改了 schema 列表或顺序，可以在对应版本条目里额外写 `schemas` /
+`order` 覆盖默认值；某个版本没有发布某个方案时，不写该方案条目即可。
+
+切换默认版本时只需要修改 `releases.nix` 的 `default`；保留在 `releases` 中的旧版本
+仍然可以通过带版本号的包名安装。
+
+模块 `programs.yuhao-rime` 支持用 `packages` 指定具体包，详见
+[yuhao-rime.md](yuhao-rime.md)。
 
 ### 打包处理
 
@@ -25,7 +64,8 @@
   `readme.txt` 等附加内容安装到 `$out/share/yuhao-ime/<方案>/`；
 - 支持 `customConfig` 参数，在打包时生成 `$out/share/rime-data/<schema>.custom.yaml`；
 - `passthru.yuhaoRime` 暴露 `{ name, order, schemas }`；
-- 提供 `updateScript` 用于更新版本和 hash。
+- 所有版本的 `version` / `hash` 和默认版本指针集中在 `pkgs/rime-yuhao/releases.nix` 维护；
+- 带版本号包名由版本注册表生成，例如 `rime-yuhao-guanghua_3_14_beta_20261225`。
 
 ### 安装后的目录
 
@@ -84,10 +124,12 @@ environment.systemPackages = [
 ];
 ```
 
-直接构建远程仓库：
+直接构建远程仓库同样支持默认包和带版本号的包：
 
 ```sh
 nix build github:ZSWyummy/nix-lab-packages#rime-yuhao-guanghua
+nix build github:ZSWyummy/nix-lab-packages#rime-yuhao-guanghua_3_13_0
+nix build github:ZSWyummy/nix-lab-packages#rime-yuhao-guanghua_3_14_beta_20261225
 ```
 
 ### 自定义配置（`customConfig`）

@@ -136,12 +136,67 @@ Home Manager 模块会：
 Rime 用户目录中的同名 custom 文件优先级高于包内共享配置，所以这些生成的文件可以被
 用户自己放在 `~/.local/share/fcitx5/rime/` 里的配置覆盖。
 
+## 指定具体包
+
+默认情况下，`programs.yuhao-rime` 为每个方案使用 `packages` 未覆盖时的默认包；
+默认包对应 `pkgs/rime-yuhao/releases.nix` 的 `default` 版本。
+
+`programs.yuhao-rime.packages` 可以按方案指定具体的 Rime 数据包：
+
+```nix
+programs.yuhao-rime = {
+  enable = true;
+  schemes = [ "guanghua" "riyue" ];
+  packages = {
+    guanghua = pkgs.rime-yuhao-guanghua_3_13_0;
+  };
+};
+```
+
+`packages` 的 key 必须是已知方案名；未在 `schemes` 中选择的方案，其覆盖项会被忽略。
+value 必须是带 `passthru.yuhaoRime` 且 `passthru.yuhaoRime.name` 与 key 匹配的
+`rime-yuhao-*` 包。可以配合 overlay 或 flake 输出使用：
+
+```nix
+# 使用 overlay：
+nixpkgs.overlays = [ inputs.nix-lab-packages.overlays.rime-yuhao ];
+programs.yuhao-rime.packages.guanghua = pkgs.rime-yuhao-guanghua_3_13_0;
+
+# 或直接引用 flake packages（需要在模块作用域中能访问 inputs）：
+programs.yuhao-rime.packages.guanghua =
+  inputs.nix-lab-packages.packages.${pkgs.stdenv.hostPlatform.system}.rime-yuhao-guanghua_3_13_0;
+```
+
+也可以传入 `override` 后的自定义包，例如：
+
+```nix
+programs.yuhao-rime.packages.guanghua = pkgs.rime-yuhao-guanghua.override {
+  customConfig = { ... };
+};
+```
+
+可以按方案分别指定不同版本，例如：
+
+```nix
+programs.yuhao-rime = {
+  enable = true;
+  schemes = [ "guanghua" "riyue" ];
+  packages = {
+    guanghua = pkgs.rime-yuhao-guanghua_3_13_0;
+    riyue = pkgs.rime-yuhao-riyue_3_14_beta_20261225;
+  };
+};
+```
+
+可用版本化包名见 [README.md](README.md) 的「版本选择」。
+
 ## 选项
 
 | 选项 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `programs.yuhao-rime.enable` | bool | `false` | 是否启用模块 |
 | `programs.yuhao-rime.schemes` | 非空列表 | `[ "guanghua" ]` | 可选 `guanghua`、`lingming`、`qingyun`、`riyue`、`xingchen` |
+| `programs.yuhao-rime.packages` | attrsOf package | `{ }` | 按方案指定具体 Rime 数据包；键必须是已知方案名，包需与方案匹配 |
 | `programs.yuhao-rime.fcitx5.theme.enable` | bool | `false` | 是否配置 `Theme`；`true` 时按 `fcitx5.theme.name` 设置，`false` 时不修改主题 |
 | `programs.yuhao-rime.fcitx5.theme.name` | string | `"plasma"` | 主题目录名，可选 `plasma` 或下方 Mellow 主题之一；选 Mellow 时自动安装主题资源 |
 | `programs.yuhao-rime.fcitx5.font` | string 或 `null` | `null` | classicui `Font`，为 `null` 时不修改 |

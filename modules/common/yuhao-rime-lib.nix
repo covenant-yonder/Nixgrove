@@ -2,8 +2,27 @@
 let
   lib = pkgs.lib;
   system = pkgs.stdenv.hostPlatform.system;
+  schemeNames = import ../../pkgs/rime-yuhao/scheme-names.nix;
   schemes = lib.unique cfg.schemes;
-  selectedPackages = map (name: self.packages.${system}."rime-yuhao-${name}") schemes;
+
+  selectedPackages = map (
+    name:
+    let
+      chosen =
+        if builtins.hasAttr name cfg.packages then
+          cfg.packages.${name}
+        else
+          self.packages.${system}."rime-yuhao-${name}";
+      rime = chosen.yuhaoRime or null;
+    in
+    if rime != null && rime.name == name then
+      chosen
+    else
+      throw (
+        "programs.yuhao-rime.packages.${name} 必须是 ${name} 方案的 rime-yuhao-* 包，"
+        + "且需要带匹配的 passthru.yuhaoRime"
+      )
+  ) schemes;
   allSchemas = lib.concatMap (p: p.yuhaoRime.schemas) selectedPackages;
   schemaIds = map (s: s.schema) allSchemas;
 
@@ -36,6 +55,21 @@ let
     + lib.optionalString (classicuiSettings != { }) "\n";
 
   invalidCustom = lib.filter (schema: !(lib.elem schema schemaIds)) (builtins.attrNames cfg.custom);
+
+  unknownPackageSchemes = lib.filter (name: !(builtins.elem name schemeNames)) (
+    builtins.attrNames cfg.packages
+  );
+
+  invalidPackages = lib.filter (
+    name:
+    builtins.elem name schemeNames
+    && (
+      let
+        rime = cfg.packages.${name}.yuhaoRime or null;
+      in
+      rime == null || rime.name != name
+    )
+  ) (builtins.attrNames cfg.packages);
 
   candidatePatch = lib.optionalAttrs (cfg.settings.candidateCount != null) {
     "menu/page_size" = cfg.settings.candidateCount;
@@ -95,6 +129,19 @@ in
         + (lib.concatStringsSep ", " invalidCustom)
         + "; available: "
         + (lib.concatStringsSep ", " schemaIds);
+    }
+    {
+      assertion = unknownPackageSchemes == [ ];
+      message =
+        "programs.yuhao-rime.packages contains unknown scheme(s): "
+        + (lib.concatStringsSep ", " unknownPackageSchemes);
+    }
+    {
+      assertion = invalidPackages == [ ];
+      message =
+        "programs.yuhao-rime.packages values must be rime-yuhao-* packages whose "
+        + "passthru.yuhaoRime.name matches the key; invalid scheme(s): "
+        + (lib.concatStringsSep ", " invalidPackages);
     }
   ];
 }

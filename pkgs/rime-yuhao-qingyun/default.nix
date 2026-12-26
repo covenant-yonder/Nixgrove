@@ -1,23 +1,26 @@
+let
+  releases = import ../rime-yuhao/releases.nix;
+in
 {
   lib,
   stdenvNoCC,
   fetchurl,
-  nix-update-script,
   unzip,
   customConfig ? { },
+  version ? releases.default,
+  hash ? null,
+  order ? null,
+  schemas ? null,
 }:
-(import ../rime-yuhao/mk-scheme.nix {
-  inherit lib stdenvNoCC fetchurl nix-update-script unzip;
-}) {
-  schemeName = "qingyun";
-  order = 2;
-  version = "3.13.0";
-  hash = "sha256-llMeUCtdtg8aeSerUADNNctmmk1IpNB9WrBgLBr5B4A=";
-  description = "Yuhao Qingyun Chinese input method schema for Rime";
-  inherit customConfig;
-  customConfigFile = ./custom-config.nix;
+let
+  release = releases.releases.${version} or (
+    throw "rime-yuhao-qingyun: 未知宇浩版本 `${version}`"
+  );
+  schemeRelease = release.schemes.qingyun or (
+    throw "rime-yuhao-qingyun: 宇浩版本 `${version}` 不提供 qingyun 方案"
+  );
 
-  schemas = [
+  defaultSchemas = [
     {
       schema = "yujoy";
       label = "卿云·繁简通打";
@@ -39,4 +42,19 @@
       label = "卿云·全码单字";
     }
   ];
+
+  resolvedHash = if hash != null then hash else schemeRelease.hash;
+  resolvedOrder = if order != null then order else schemeRelease.order or 2;
+  resolvedSchemas = if schemas != null then schemas else schemeRelease.schemas or defaultSchemas;
+in
+(import ../rime-yuhao/mk-scheme.nix {
+  inherit lib stdenvNoCC fetchurl unzip;
+}) {
+  schemeName = "qingyun";
+  description = "Yuhao Qingyun Chinese input method schema for Rime";
+  inherit version customConfig;
+  hash = resolvedHash;
+  order = resolvedOrder;
+  schemas = resolvedSchemas;
+  customConfigFile = ./custom-config.nix;
 }

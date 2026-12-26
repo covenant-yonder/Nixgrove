@@ -46,7 +46,11 @@
 
 每个包具体做了哪些打包处理、安装后的目录、NixOS / Home Manager 集成方式以及 `customConfig` 等用法，见 [docs/README.md](docs/README.md)。
 
-另外提供可选的集成模块 `programs.yuhao-rime`，可以自动组合 fcitx5-rime、Rime 数据和宇浩方案，并管理主题与常用配置，详见 [docs/yuhao-rime.md](docs/yuhao-rime.md)。
+宇浩方案默认包版本由 `pkgs/rime-yuhao/releases.nix` 中的 `default` 指针决定，
+目前是 `3.13.0`；同时提供带版本号的包名，例如 `rime-yuhao-guanghua_3_13_0`、
+`rime-yuhao-guanghua_3_14_beta_20261225`，用于固定具体版本。所有可用版本都登记在该文件的 `releases` 表中。
+
+另外提供可选的集成模块 `programs.yuhao-rime`，可以自动组合 fcitx5-rime、Rime 数据和宇浩方案，并管理主题与常用配置；也可以通过 `packages` 指定具体版本包，详见 [docs/yuhao-rime.md](docs/yuhao-rime.md)。
 
 ## 快速构建
 
@@ -57,6 +61,10 @@ nix build .#rime-yuhao-qingyun
 nix build .#rime-yuhao-riyue
 nix build .#rime-yuhao-lingming
 
+# 指定宇浩版本
+nix build .#rime-yuhao-guanghua_3_13_0
+nix build .#rime-yuhao-guanghua_3_14_beta_20261225
+
 nix build .#fcitx5-mellow-themes
 nix build .#genoffice   # 仅 x86_64-linux
 ```
@@ -66,7 +74,8 @@ nix build .#genoffice   # 仅 x86_64-linux
 - `flake.nix` / `flake.lock`：flake 入口和锁定的 nixpkgs 版本。
 - `pkgs/rime-yuhao/mk-scheme.nix`：五个 Rime 方案共用的构建逻辑。
 - `pkgs/rime-yuhao/scheme-names.nix`：五个方案的名称清单，供 flake 和模块共用。
-- `pkgs/rime-yuhao-*/default.nix`：每个方案只声明版本、hash、顺序和 schema 列表。
+- `pkgs/rime-yuhao/releases.nix`：宇浩版本注册表和 `default` 指针，记录各版本的 hash / 可选元数据覆盖。
+- `pkgs/rime-yuhao-*/default.nix`：每个方案声明描述、schema 列表、顺序等方案元数据，并从版本表按版本解析 hash。
 - `pkgs/fcitx5-mellow-themes/default.nix`：fcitx5 主题包的实现。
 - `pkgs/genoffice/default.nix`：GenOffice deb 包的 Nix 包装（仅 x86_64-linux）。
 - `modules/nixos/yuhao-rime.nix`、`modules/home-manager/yuhao-rime.nix`：`programs.yuhao-rime` 集成模块。

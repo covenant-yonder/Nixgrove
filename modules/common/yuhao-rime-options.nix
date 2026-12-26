@@ -15,6 +15,23 @@ in
       '';
     };
 
+    packages = lib.mkOption {
+      type = lib.types.attrsOf lib.types.package;
+      default = { };
+      example = lib.literalExpression ''
+        {
+          guanghua = pkgs.rime-yuhao-guanghua_3_13_0;
+        }
+      '';
+      description = ''
+        Per-scheme Rime data package overrides, keyed by scheme name. Keys
+        must be known scheme names; overrides for unselected schemes are
+        ignored. Values must be `rime-yuhao-*` packages whose
+        `passthru.yuhaoRime.name` matches the key. When omitted, the default
+        package from the flake is used.
+      '';
+    };
+
     fcitx5 = {
       theme = {
         enable = lib.mkEnableOption ''

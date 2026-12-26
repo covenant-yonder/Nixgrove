@@ -6,18 +6,48 @@
   outputs =
     { self, nixpkgs, ... }:
     let
-      forAllSystems = nixpkgs.lib.genAttrs nixpkgs.lib.systems.flakeExposed;
+      lib = nixpkgs.lib;
+      forAllSystems = lib.genAttrs lib.systems.flakeExposed;
 
       yuhaoSchemeNames = import ./pkgs/rime-yuhao/scheme-names.nix;
+      yuhaoReleases = import ./pkgs/rime-yuhao/releases.nix;
 
+      versionAttr = version: builtins.replaceStrings [ "." "-" ] [ "_" "_" ] version;
+
+      yuhaoPackageForRelease =
+        pkgs: scheme: version: entry:
+        pkgs.callPackage (./pkgs + "/rime-yuhao-${scheme}") (
+          entry // { inherit version; }
+        );
+
+      # 生成宇浩方案包：无版本号默认包 + 版本注册表中所有方案的版本化包。
+      # 包名只从 releases.nix 的纯数据计算，不读取 derivation 的 meta/version，
+      # 避免 overlay 在 nixpkgs fixed point 中求值 derivation 时递归。
       rimePackagesFor =
         pkgs:
-        nixpkgs.lib.listToAttrs (
-          map (name: {
-            name = "rime-yuhao-${name}";
-            value = pkgs.callPackage (./pkgs + "/rime-yuhao-${name}") { };
-          }) yuhaoSchemeNames
-        );
+        let
+          perScheme = lib.genAttrs yuhaoSchemeNames (
+            scheme:
+            let
+              schemeDir = ./pkgs + "/rime-yuhao-${scheme}";
+              releaseEntries = lib.filterAttrs (
+                _version: release: builtins.hasAttr scheme release.schemes
+              ) yuhaoReleases.releases;
+              releasePackages = lib.mapAttrs' (
+                version: release:
+                lib.nameValuePair (
+                  "rime-yuhao-${scheme}_${release.suffix or (versionAttr version)}"
+                ) (yuhaoPackageForRelease pkgs scheme version release.schemes.${scheme})
+              ) releaseEntries;
+            in
+            {
+              "rime-yuhao-${scheme}" =
+                pkgs.callPackage schemeDir { version = yuhaoReleases.default; };
+            }
+            // releasePackages
+          );
+        in
+        lib.foldl' (acc: entry: acc // entry) { } (lib.attrValues perScheme);
 
       mellowThemesFor =
         pkgs:
@@ -37,23 +67,20 @@
       rimeOverlay = final: _prev: rimePackagesFor final;
       mellowOverlay = final: _prev: mellowThemesFor final;
       # 不在 overlay 里读取 final.stdenv（会与 overlays.default 反复求值），用 prev 判断平台。
-      genofficeOverlay = final: prev: nixpkgs.lib.optionalAttrs prev.stdenv.hostPlatform.isLinux {
+      genofficeOverlay = final: prev: lib.optionalAttrs prev.stdenv.hostPlatform.isLinux {
         genoffice = final.callPackage ./pkgs/genoffice { };
+      };
+
+      pkgsFor = system: import nixpkgs {
+        inherit system;
+        config.allowUnfree = true;
       };
     in
     {
       # The Rime data is unfree (CC BY-NC-ND 4.0), so allow it for the
       # packages exposed by this flake. Consumers using the overlay still
       # need their own `allowUnfree` setting.
-      packages = forAllSystems (
-        system:
-        packagesFor (
-          import nixpkgs {
-            inherit system;
-            config.allowUnfree = true;
-          }
-        )
-      );
+      packages = forAllSystems (system: packagesFor (pkgsFor system));
 
       # `overlays.default` adds everything; the smaller overlays are for
       # consumers that only want a subset (and avoid overriding nixpkgs' own
