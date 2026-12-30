@@ -1,5 +1,5 @@
 {
-  description = "Personal Nix packages: Yuhao input method Rime schemas, fcitx5 themes and GenOffice";
+  description = "Personal Nix packages: Yuhao input method Rime schemas, fcitx5 themes, GenOffice and WorkBuddy";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
@@ -55,20 +55,34 @@
           fcitx5-mellow-themes = pkgs.callPackage ./pkgs/fcitx5-mellow-themes { };
         };
 
-      # GenOffice 打包的是 Linux deb 包，只在 Linux 上提供。
+      # GenOffice 和 WorkBuddy 打包的是 Linux deb 包，只在 Linux 上提供。
       genofficePackagesFor =
         pkgs:
         nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
           genoffice = pkgs.callPackage ./pkgs/genoffice { };
         };
 
-      packagesFor = pkgs: rimePackagesFor pkgs // mellowThemesFor pkgs // genofficePackagesFor pkgs;
+      workbuddyPackagesFor =
+        pkgs:
+        nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+          workbuddy = pkgs.callPackage ./pkgs/workbuddy { };
+        };
+
+      packagesFor =
+        pkgs:
+        rimePackagesFor pkgs
+        // mellowThemesFor pkgs
+        // genofficePackagesFor pkgs
+        // workbuddyPackagesFor pkgs;
 
       rimeOverlay = final: _prev: rimePackagesFor final;
       mellowOverlay = final: _prev: mellowThemesFor final;
       # 不在 overlay 里读取 final.stdenv（会与 overlays.default 反复求值），用 prev 判断平台。
       genofficeOverlay = final: prev: lib.optionalAttrs prev.stdenv.hostPlatform.isLinux {
         genoffice = final.callPackage ./pkgs/genoffice { };
+      };
+      workbuddyOverlay = final: prev: lib.optionalAttrs prev.stdenv.hostPlatform.isLinux {
+        workbuddy = final.callPackage ./pkgs/workbuddy { };
       };
 
       pkgsFor = system: import nixpkgs {
@@ -86,10 +100,16 @@
       # consumers that only want a subset (and avoid overriding nixpkgs' own
       # fcitx5-mellow-themes when not needed).
       overlays = {
-        default = final: prev: rimeOverlay final prev // mellowOverlay final prev // genofficeOverlay final prev;
+        default =
+          final: prev:
+          rimeOverlay final prev
+          // mellowOverlay final prev
+          // genofficeOverlay final prev
+          // workbuddyOverlay final prev;
         rime-yuhao = rimeOverlay;
         fcitx5-mellow-themes = mellowOverlay;
         genoffice = genofficeOverlay;
+        workbuddy = workbuddyOverlay;
       };
 
       lib = {

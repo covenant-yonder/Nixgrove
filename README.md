@@ -5,6 +5,7 @@
 - 「宇浩输入法」五个 Rime 方案；
 - fcitx5 的 Mellow 圆角矩形主题；
 - GenOffice（Genspark 的开源 AI Office 套件）的 deb 包装；
+- WorkBuddy（腾讯云 CodeBuddy 的 AI Agent 办公桌面端）的 deb 包装；
 - 可选的 NixOS / Home Manager 集成模块 `programs.yuhao-rime`。
 
 不需要经过 NUR，可以直接通过 Git URL 作为 flake 引用。详细的打包说明、用法和自定义配置见 [docs/README.md](docs/README.md)；一站式配置模块见 [docs/yuhao-rime.md](docs/yuhao-rime.md)。
@@ -43,6 +44,7 @@
 | `rime-yuhao-lingming` | 宇浩·灵明（`yuling`） | 同上 |
 | `fcitx5-mellow-themes` | Mellow 圆角矩形 fcitx5 主题（普通版 + 紧凑版） | [sanweiya/fcitx5-mellow-themes](https://github.com/sanweiya/fcitx5-mellow-themes) |
 | `genoffice` | GenOffice 官方 x86_64 deb 的 Nix 包装 | [genspark-ai/genoffice](https://github.com/genspark-ai/genoffice) |
+| `workbuddy` | WorkBuddy 官方 x86_64 deb 的 Nix 包装 | [www.workbuddy.cn](https://www.workbuddy.cn) |
 
 每个包具体做了哪些打包处理、安装后的目录、NixOS / Home Manager 集成方式以及 `customConfig` 等用法，见 [docs/README.md](docs/README.md)。
 
@@ -67,6 +69,7 @@ nix build .#rime-yuhao-guanghua_3_14_beta_20261225
 
 nix build .#fcitx5-mellow-themes
 nix build .#genoffice   # 仅 x86_64-linux
+nix build .#workbuddy   # 仅 x86_64-linux
 ```
 
 ## 目录结构
@@ -78,6 +81,7 @@ nix build .#genoffice   # 仅 x86_64-linux
 - `pkgs/rime-yuhao-*/default.nix`：每个方案声明描述、schema 列表、顺序等方案元数据，并从版本表按版本解析 hash。
 - `pkgs/fcitx5-mellow-themes/default.nix`：fcitx5 主题包的实现。
 - `pkgs/genoffice/default.nix`：GenOffice deb 包的 Nix 包装（仅 x86_64-linux）。
+- `pkgs/workbuddy/default.nix`：WorkBuddy deb 包的 Nix 包装（仅 x86_64-linux）。
 - `modules/nixos/yuhao-rime.nix`、`modules/home-manager/yuhao-rime.nix`：`programs.yuhao-rime` 集成模块。
 - `modules/common/yuhao-rime-options.nix`：两个模块共享的选项定义。
 - `modules/common/yuhao-rime-lib.nix`：两个模块共享的方案选择和配置生成逻辑。
@@ -108,3 +112,7 @@ nix build .#genoffice   # 仅 x86_64-linux
 （`sourceProvenance = binaryNativeCode`）。仓库不保存 deb 本体；
 自用没有问题，公开分发构建产物时请保留上游版权/许可证声明并核对 deb
 内第三方组件的许可证。
+
+`workbuddy` 上游是腾讯的闭源软件，`meta.license` 标记为 `unfree`，同样只包装上游预编译
+deb（`sourceProvenance = binaryNativeCode`），仓库不保存 deb 本体；deb 内的
+Electron / Chromium 许可声明会安装到 `share/licenses/workbuddy/`。

@@ -315,3 +315,49 @@ environment.systemPackages = [ pkgs.genoffice ];
 仓库中的 `LICENSE` / `NOTICE` 以及 deb 内的第三方许可声明会安装到
 `$out/share/licenses/genoffice/`。公开分发构建产物时请保留这些文件，并自行核对
 deb 内第三方组件的许可证。本项目与 Genspark 没有官方关联。
+
+## WorkBuddy（`workbuddy`）
+
+上游：[www.workbuddy.cn](https://www.workbuddy.cn)（腾讯云 CodeBuddy 的 AI Agent 办公桌面端）。
+
+### 打包处理
+
+- 从官方 CDN 下载 x86_64 deb，使用 `dpkg-deb` 解包（不执行 `postinst` / `prerm`）；
+- 用 `autoPatchelfHook` 和 `makeWrapper` 处理动态库依赖，自动处理 `app.asar.unpacked`
+  里的原生模块（`node-pty`、`koffi` 等）；
+- 安装可执行文件、桌面文件、图标和 deb 内的第三方许可文件；
+- 仅支持 `x86_64-linux`。
+
+### 使用
+
+```sh
+nix build .#workbuddy
+```
+
+通过 overlay 使用：
+
+```nix
+nixpkgs.overlays = [ nix-lab-packages.overlays.workbuddy ];
+environment.systemPackages = [ pkgs.workbuddy ];
+```
+
+注意这个包标记为 `unfree`，通过 overlay 使用时需要自行设置 `allowUnfree`
+（或 `allowUnfreePackages = [ "workbuddy" ];`）。
+
+### 升级
+
+官方没有公开的 release 页，用官方接口查询最新版本：
+
+```sh
+curl -s 'https://www.workbuddy.cn/v2/update?platform=workbuddy-linux-x64-deb'
+```
+
+把返回 JSON 里的 `version` 写进 `pkgs/workbuddy/default.nix`，把 `url` 里的构建号与
+提交号后缀一起改掉，并用返回的 `sha256hash` 转成 SRI（`nix hash convert`）或
+`lib.fakeHash` 构建一次获取。
+
+### 许可证
+
+WorkBuddy 主体是腾讯的闭源软件，`meta.license` 为 `unfree`；仓库不保存 deb 本体，
+构建时从官方 CDN 下载。deb 内的 Electron / Chromium 许可声明会安装到
+`$out/share/licenses/workbuddy/`。本项目与腾讯没有官方关联。
