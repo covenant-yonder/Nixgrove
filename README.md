@@ -81,7 +81,9 @@ nix build .#workbuddy   # 仅 x86_64-linux
 - `pkgs/rime-yuhao-*/default.nix`：每个方案声明描述、schema 列表、顺序等方案元数据，并从版本表按版本解析 hash。
 - `pkgs/fcitx5-mellow-themes/default.nix`：fcitx5 主题包的实现。
 - `pkgs/genoffice/default.nix`：GenOffice deb 包的 Nix 包装（仅 x86_64-linux）。
+- `pkgs/genoffice/update.sh`、`pkgs/workbuddy/update.sh`：两个包的最新版本/ hash 更新脚本。
 - `pkgs/workbuddy/default.nix`：WorkBuddy deb 包的 Nix 包装（仅 x86_64-linux）。
+- `.github/workflows/update-packages.yml`：每天定时检查并自动提 PR 更新上面两个包。
 - `modules/nixos/yuhao-rime.nix`、`modules/home-manager/yuhao-rime.nix`：`programs.yuhao-rime` 集成模块。
 - `modules/common/yuhao-rime-options.nix`：两个模块共享的选项定义。
 - `modules/common/yuhao-rime-lib.nix`：两个模块共享的方案选择和配置生成逻辑。

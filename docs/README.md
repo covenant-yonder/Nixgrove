@@ -307,7 +307,7 @@ nixpkgs.overlays = [ nix-lab-packages.overlays.genoffice ];
 environment.systemPackages = [ pkgs.genoffice ];
 ```
 
-升级时修改 `pkgs/genoffice/default.nix` 中的 `version` 和 `hash`。
+升级时运行 `./pkgs/genoffice/update.sh`（自动查最新 tag、用 `nix store prefetch-file` 算 hash 并改写 `version` / `hash`），或手动修改 `pkgs/genoffice/default.nix` 中的 `version` 和 `hash`。
 
 ### 许可证
 
@@ -346,7 +346,7 @@ environment.systemPackages = [ pkgs.workbuddy ];
 
 ### 升级
 
-官方没有公开的 release 页，用官方接口查询最新版本：
+运行 `./pkgs/workbuddy/update.sh` 即可自动更新（原理见下）；也可以手动升级：
 
 ```sh
 curl -s 'https://www.workbuddy.cn/v2/update?platform=workbuddy-linux-x64-deb'
@@ -361,3 +361,20 @@ curl -s 'https://www.workbuddy.cn/v2/update?platform=workbuddy-linux-x64-deb'
 WorkBuddy 主体是腾讯的闭源软件，`meta.license` 为 `unfree`；仓库不保存 deb 本体，
 构建时从官方 CDN 下载。deb 内的 Electron / Chromium 许可声明会安装到
 `$out/share/licenses/workbuddy/`。本项目与腾讯没有官方关联。
+
+## 自动更新（GitHub Actions）
+
+`.github/workflows/update-packages.yml` 每天（UTC 03:00）以及手动触发时运行两个更新脚本：
+
+- `pkgs/workbuddy/update.sh`：从官方接口取 `version` / `url` / `sha256hash`，转成 SRI 后
+  改写 `pkgs/workbuddy/default.nix`，不需要下载 deb；
+- `pkgs/genoffice/update.sh`：从 `releases/latest` 重定向取最新版本号，用
+  `nix store prefetch-file` 下载并计算 SRI hash（同时缓存到 Nix store），改写
+  `pkgs/genoffice/default.nix`。
+
+如果没有新版本则什么都不做；有新版本时 workflow 会 `nix flake check --no-build` 并
+`nix build` 对应包验证，通过后创建（或更新）一个 `auto-update-packages` 分支的 Pull
+Request。
+
+两个脚本本地也能直接运行，依赖 `curl`、`jq` 和 `nix`（比如在 NixOS 上可以
+`nix shell nixpkgs#jq -c ./pkgs/workbuddy/update.sh`）。
