@@ -4,7 +4,7 @@
 # 必须包含五个方案的 hash。修改 `default` 即可统一切换五个方案的默认版本。
 #
 # `releases.<version>.suffix` 是生成带版本号包名时使用的后缀，例如
-# `rime-yuhao-guanghua_3_14_beta_20261225`；省略时使用版本号把 `.` 和 `-`
+# `rime-yuhao-guanghua_3_13_0`；省略时使用版本号把 `.` 和 `-`
 # 替换成 `_` 的结果。
 #
 # `releases.<version>.schemes.<scheme>` 中：
@@ -34,27 +34,6 @@
         };
         xingchen = {
           hash = "sha256-Y9WQiDy/I1cipHAjanC+vFRA6ZkbMKooQXarT1cdrNA=";
-        };
-      };
-    };
-
-    "3.14.0-beta.20261225.175422" = {
-      suffix = "3_14_beta_20261225";
-      schemes = {
-        guanghua = {
-          hash = "sha256-kxJT+Hm0WBZr4wg2yurC8rhqZ6WE0Fp8dE7xcEgH+Eo=";
-        };
-        lingming = {
-          hash = "sha256-YBlAGLCtdmEu8hgmlBHGHGh1ux0sbllCMCzx0ES9uDQ=";
-        };
-        qingyun = {
-          hash = "sha256-Xwy46ktnxfvkNZNm0fBh0f2H/mG6lvnkGZMMkvGsx+8=";
-        };
-        riyue = {
-          hash = "sha256-eaQFKVxdGMGBusXbT0MWOeovPdNsg5BAYmOgnpcFKdc=";
-        };
-        xingchen = {
-          hash = "sha256-LfoBY3uY9gVNyinRFTizpAzq5pxpiK6nVAILoEmvToM=";
         };
       };
     };

@@ -22,23 +22,21 @@
 `pkgs/rime-yuhao/releases.nix` 是完整的宇浩版本注册表：
 
 - `default`：所有方案无版本号默认包使用的版本，目前是 `3.13.0`；
-- `releases`：登记所有可固定版本，包含默认版本和历史/测试版本；
+- `releases`：登记所有可固定版本，包含默认版本和历史版本；
 - 每个版本的 `suffix` 决定带版本号包名的后缀。
 
-默认包 `rime-yuhao-<方案>` 对应 `default` 版本；如果只需要指定历史版本或测试版本，
+默认包 `rime-yuhao-<方案>` 对应 `default` 版本；如果只需要指定历史版本，
 flake 也提供带版本号的包名：
 
 | 宇浩版本 | 包名后缀 | 说明 |
 | --- | --- | --- |
 | `3.13.0` | `_3_13_0` | 当前默认版本 |
-| `3.14.0-beta.20261225.175422` | `_3_14_beta_20261225` | 上游预发布版 |
 
 例如：
 
 ```sh
 nix build .#rime-yuhao-guanghua            # 默认版本 3.13.0
 nix build .#rime-yuhao-guanghua_3_13_0
-nix build .#rime-yuhao-guanghua_3_14_beta_20261225
 ```
 
 `releases.nix` 按 `{ version -> schemes -> { hash, ... } }` 维护，默认版本也必须
@@ -65,7 +63,9 @@ hash 和可选元数据覆盖。
 - 支持 `customConfig` 参数，在打包时生成 `$out/share/rime-data/<schema>.custom.yaml`；
 - `passthru.yuhaoRime` 暴露 `{ name, order, schemas }`；
 - 所有版本的 `version` / `hash` 和默认版本指针集中在 `pkgs/rime-yuhao/releases.nix` 维护；
-- 带版本号包名由版本注册表生成，例如 `rime-yuhao-guanghua_3_14_beta_20261225`。
+- 带版本号包名由版本注册表生成，例如 `rime-yuhao-guanghua_3_13_0`；
+- `pkgs/rime-yuhao/update.sh` 自动更新版本注册表：只跟随正式 release（跳过 beta 等预发布版），
+  用 `nix store prefetch-file` 计算各方案 hash，并把 `default` 指向最新正式版。
 
 ### 安装后的目录
 
@@ -129,7 +129,6 @@ environment.systemPackages = [
 ```sh
 nix build github:ZSWyummy/nix-lab-packages#rime-yuhao-guanghua
 nix build github:ZSWyummy/nix-lab-packages#rime-yuhao-guanghua_3_13_0
-nix build github:ZSWyummy/nix-lab-packages#rime-yuhao-guanghua_3_14_beta_20261225
 ```
 
 ### 自定义配置（`customConfig`）
@@ -364,8 +363,11 @@ WorkBuddy 主体是腾讯的闭源软件，`meta.license` 为 `unfree`；仓库�
 
 ## 自动更新（GitHub Actions）
 
-`.github/workflows/update-packages.yml` 每天（UTC 03:00）以及手动触发时运行两个更新脚本：
+`.github/workflows/update-packages.yml` 每天（UTC 03:00）以及手动触发时运行三个更新脚本：
 
+- `pkgs/rime-yuhao/update.sh`：取上游最新正式 release（跳过 beta 等预发布版），
+  用 `nix store prefetch-file` 算各方案 zip 的 hash 并写入 `pkgs/rime-yuhao/releases.nix`，
+  同时把 `default` 指向该版本，保证默认包（以及 `programs.yuhao-rime` 默认用的包）是最新的；
 - `pkgs/workbuddy/update.sh`：从官方接口取 `version` / `url` / `sha256hash`，转成 SRI 后
   改写 `pkgs/workbuddy/default.nix`，不需要下载 deb；
 - `pkgs/genoffice/update.sh`：从 `releases/latest` 重定向取最新版本号，用
@@ -376,5 +378,5 @@ WorkBuddy 主体是腾讯的闭源软件，`meta.license` 为 `unfree`；仓库�
 `nix build` 对应包验证，通过后创建（或更新）一个 `auto-update-packages` 分支的 Pull
 Request。
 
-两个脚本本地也能直接运行，依赖 `curl`、`jq` 和 `nix`（比如在 NixOS 上可以
+三个脚本本地也能直接运行，依赖 `curl`、`jq` 和 `nix`（比如在 NixOS 上可以
 `nix shell nixpkgs#jq -c ./pkgs/workbuddy/update.sh`）。

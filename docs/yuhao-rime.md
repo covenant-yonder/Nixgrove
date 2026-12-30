@@ -183,7 +183,7 @@ programs.yuhao-rime = {
   schemes = [ "guanghua" "riyue" ];
   packages = {
     guanghua = pkgs.rime-yuhao-guanghua_3_13_0;
-    riyue = pkgs.rime-yuhao-riyue_3_14_beta_20261225;
+    riyue = pkgs.rime-yuhao-riyue_3_13_0;
   };
 };
 ```

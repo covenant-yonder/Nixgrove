@@ -1,4 +1,4 @@
-name: Update WorkBuddy and GenOffice
+name: Update WorkBuddy, GenOffice and Yuhao Rime
 
 on:
   schedule:
@@ -26,6 +26,9 @@ jobs:
       - name: Update GenOffice
         run: ./pkgs/genoffice/update.sh
 
+      - name: Update Yuhao Rime
+        run: ./pkgs/rime-yuhao/update.sh
+
       - name: Detect changes and build updated packages
         id: changes
         run: |
@@ -35,6 +38,9 @@ jobs:
           fi
           if ! git diff --quiet -- pkgs/genoffice/default.nix; then
             packages="$packages genoffice"
+          fi
+          if ! git diff --quiet -- pkgs/rime-yuhao/releases.nix; then
+            packages="$packages rime-yuhao"
           fi
           packages="${packages# }"
 
@@ -48,9 +54,18 @@ jobs:
           git --no-pager diff
           nix flake check --no-build
           for pkg in $packages; do
-            echo "::group::nix build .#$pkg"
-            nix build ".#$pkg" -L
-            echo "::endgroup::"
+            if [ "$pkg" = "rime-yuhao" ]; then
+              # default 已指向最新正式版本，构建五个默认包即可验证新 hash。
+              for scheme in $(sed -nE 's/^[[:space:]]*"([^"]+)"[[:space:]]*$/\1/p' pkgs/rime-yuhao/scheme-names.nix); do
+                echo "::group::nix build .#rime-yuhao-${scheme}"
+                nix build ".#rime-yuhao-${scheme}" -L
+                echo "::endgroup::"
+              done
+            else
+              echo "::group::nix build .#$pkg"
+              nix build ".#$pkg" -L
+              echo "::endgroup::"
+            fi
           done
 
       - name: Create pull request

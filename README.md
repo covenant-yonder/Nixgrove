@@ -49,8 +49,9 @@
 每个包具体做了哪些打包处理、安装后的目录、NixOS / Home Manager 集成方式以及 `customConfig` 等用法，见 [docs/README.md](docs/README.md)。
 
 宇浩方案默认包版本由 `pkgs/rime-yuhao/releases.nix` 中的 `default` 指针决定，
-目前是 `3.13.0`；同时提供带版本号的包名，例如 `rime-yuhao-guanghua_3_13_0`、
-`rime-yuhao-guanghua_3_14_beta_20261225`，用于固定具体版本。所有可用版本都登记在该文件的 `releases` 表中。
+目前是 `3.13.0`；同时提供带版本号的包名，例如 `rime-yuhao-guanghua_3_13_0`，
+用于固定具体版本。所有可用版本都登记在该文件的 `releases` 表中，
+`pkgs/rime-yuhao/update.sh` 会自动跟随上游最新正式版本（跳过 beta 等预发布版）并更新 `default`。
 
 另外提供可选的集成模块 `programs.yuhao-rime`，可以自动组合 fcitx5-rime、Rime 数据和宇浩方案，并管理主题与常用配置；也可以通过 `packages` 指定具体版本包，详见 [docs/yuhao-rime.md](docs/yuhao-rime.md)。
 
@@ -65,7 +66,6 @@ nix build .#rime-yuhao-lingming
 
 # 指定宇浩版本
 nix build .#rime-yuhao-guanghua_3_13_0
-nix build .#rime-yuhao-guanghua_3_14_beta_20261225
 
 nix build .#fcitx5-mellow-themes
 nix build .#genoffice   # 仅 x86_64-linux
@@ -81,9 +81,10 @@ nix build .#workbuddy   # 仅 x86_64-linux
 - `pkgs/rime-yuhao-*/default.nix`：每个方案声明描述、schema 列表、顺序等方案元数据，并从版本表按版本解析 hash。
 - `pkgs/fcitx5-mellow-themes/default.nix`：fcitx5 主题包的实现。
 - `pkgs/genoffice/default.nix`：GenOffice deb 包的 Nix 包装（仅 x86_64-linux）。
-- `pkgs/genoffice/update.sh`、`pkgs/workbuddy/update.sh`：两个包的最新版本/ hash 更新脚本。
+- `pkgs/rime-yuhao/update.sh`：自动更新宇浩输入法版本注册表（只追正式版、自动改 `default`）。
+- `pkgs/genoffice/update.sh`、`pkgs/workbuddy/update.sh`：两个包的更新脚本。
 - `pkgs/workbuddy/default.nix`：WorkBuddy deb 包的 Nix 包装（仅 x86_64-linux）。
-- `.github/workflows/update-packages.yml`：每天定时检查并自动提 PR 更新上面两个包。
+- `.github/workflows/update-packages.yml`：每天定时检查并自动提 PR 更新 WorkBuddy、GenOffice 和宇浩输入法。
 - `modules/nixos/yuhao-rime.nix`、`modules/home-manager/yuhao-rime.nix`：`programs.yuhao-rime` 集成模块。
 - `modules/common/yuhao-rime-options.nix`：两个模块共享的选项定义。
 - `modules/common/yuhao-rime-lib.nix`：两个模块共享的方案选择和配置生成逻辑。
