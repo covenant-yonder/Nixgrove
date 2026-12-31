@@ -91,11 +91,11 @@ let
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "genoffice";
-  version = "0.15.549";
+  version = "0.15.1296";
 
   src = fetchurl {
     url = "https://github.com/genspark-ai/genoffice/releases/download/v${finalAttrs.version}/genoffice_${finalAttrs.version}_amd64.deb";
-    hash = "sha256-NYTgw078qUODzwhBmX+ythNwmU5FenaDE0zaeYx0D9Y=";
+    hash = "sha256-dWnbi3DBhEh8qvAGjOZn2Ti4sSy89iHV6Zfo8mL830A=";
   };
 
   nativeBuildInputs = [
